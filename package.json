@@ -1,0 +1,30 @@
+{
+  "name": "eva_central-tactical-command-room_simulator",
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "vite --port 5173 --strictPort",
+    "build": "vite build"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rabourackee/EVA_Central-Tactical-Command-Room_Simulator.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Rabourackee/EVA_Central-Tactical-Command-Room_Simulator/issues"
+  },
+  "homepage": "https://github.com/Rabourackee/EVA_Central-Tactical-Command-Room_Simulator#readme",
+  "description": "",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
+    "three": "^0.170.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vite": "^5.4.21"
+  },
+  "type": "module",
+  "private": true
+}

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>中央作战司令室 · Central Tactical Command Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- 特粗明朝体（原作用的是 Matisse EB，这里用同一路数的 Noto Serif Black 代替）：JP 管日文标签，SC 管中文正文，两者是同一套设计，混排时粗细一致 -->
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@900&family=Noto+Serif+SC:wght@900&display=swap" rel="stylesheet">
+<style>
+  :root { --c: #ff9a1e; --ok: #6cf3b3; --no: #ff4a3d;
+    /* 界面上所有的字都用这一套明朝体；网络字体没到之前退到系统里的宋体 / 明朝体，不退到黑体 */
+    --min: "Noto Serif SC", "Noto Serif JP", "Source Han Serif SC", "Songti SC", "STZhongsong", "SimSun", "Yu Mincho", "MS Mincho", serif; }
+  body.alert { --c: #ff3b30; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; font-family: var(--min); font-weight: 900; color: var(--c); }
+  #app, #app canvas { position: fixed; inset: 0; display: block; }
+  .hud { position: fixed; z-index: 2; transition: opacity .3s; }
+  body.hideui .hud { opacity: 0; pointer-events: none; }
+  button { font: 900 13px/1 var(--min); color: var(--c); background: rgba(0,0,0,.6); border: 1px solid var(--c); padding: 8px 12px; cursor: pointer; letter-spacing: .05em; }
+  button:hover { background: color-mix(in srgb, var(--c) 25%, black); }
+  button.on { background: var(--c); color: #000; font-weight: bold; }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+
+  /* 主菜单：平时只有左上角一个按钮，点开后才有各项功能 */
+  #menuBtn { top: 16px; left: 18px; font-weight: bold; letter-spacing: .18em; padding: 9px 14px; }
+  #menu { top: 56px; left: 18px; width: min(372px, calc(100vw - 36px)); max-height: calc(100vh - 74px); overflow-y: auto; box-sizing: border-box;
+    background: rgba(4,3,8,.86); border: 1px solid var(--c); border-left-width: 4px; padding: 12px 12px 10px; scrollbar-width: thin; scrollbar-color: var(--c) transparent; }
+  #menu[hidden] { display: none; }
+  #title h1 { margin: 0; font-size: 20px; letter-spacing: .12em; font-weight: 900; }
+  #title p { margin: 4px 0 0; font: 900 11px/1.4 var(--min); letter-spacing: .12em; opacity: .85; }
+  #status { margin: 8px 0 10px; font: 900 12px var(--min); letter-spacing: .1em; }
+  body.alert #status { animation: blink .5s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: .3; } }
+  .item { border-top: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
+  .item > .head { display: flex; align-items: baseline; width: 100%; border: 0; background: none; padding: 11px 2px; font: 900 16px/1 var(--min); letter-spacing: .14em; text-align: left; }
+  .item > .head span { margin-left: auto; font: 900 11px var(--min); letter-spacing: .2em; opacity: .7; }
+  .item > .head::before { content: '▸'; margin-right: 8px; font-size: 12px; }
+  .item > .head[aria-expanded="true"]::before { content: '▾'; }
+  .item > .head:hover { background: color-mix(in srgb, var(--c) 14%, transparent); }
+  .pane { padding: 2px 0 12px; }
+  .pane[hidden] { display: none; }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  #views { display: flex; flex-wrap: wrap; gap: 6px; }
+  .hint { margin: 8px 0 0; font: 900 12px/1.7 var(--min); opacity: .8; }
+
+  /* MAGI 面板 */
+  textarea, input[type=text], input[type=password], select { width: 100%; box-sizing: border-box; font: 900 13px/1.6 var(--min); color: #ffe2b0; background: rgba(0,0,0,.65); border: 1px solid var(--c); padding: 7px 8px; }
+  textarea { resize: vertical; min-height: 64px; }
+  ::placeholder { color: color-mix(in srgb, var(--c) 55%, transparent); }
+  #magiOut { margin-top: 10px; font: 900 13px/1.7 var(--min); color: #ffe2b0; }
+  #magiOut .motion { border: 1px solid var(--c); padding: 6px 8px; }
+  #magiOut b { font: 900 13px var(--min); color: var(--c); letter-spacing: .12em; margin-right: 8px; }
+  .unit { margin-top: 6px; padding: 6px 8px; border-left: 3px solid color-mix(in srgb, var(--c) 50%, transparent); background: rgba(255,154,30,.05); }
+  .unit i { font-style: normal; font-size: 11px; opacity: .7; }
+  .unit em { float: right; font: 900 13px var(--min); font-style: normal; letter-spacing: .1em; padding: 1px 6px; }
+  .unit p { margin: 4px 0 0; white-space: pre-wrap; }
+  .unit[data-s=thinking] em { animation: blink .7s steps(2) infinite; }
+  .unit[data-s=approve] { border-left-color: var(--ok); } .unit[data-s=approve] em { background: var(--ok); color: #000; }
+  .unit[data-s=reject], .unit[data-s=error] { border-left-color: var(--no); } .unit[data-s=reject] em, .unit[data-s=error] em { background: var(--no); color: #000; }
+  .unit[data-s=abstain] em { background: var(--c); color: #000; }
+  #magiResult { margin-top: 8px; padding: 8px; text-align: center; border: 3px double var(--c); font: 900 20px var(--min); letter-spacing: .3em; color: var(--c); }
+  #magiResult[data-r=approved] { border-color: var(--ok); color: var(--ok); }
+  #magiResult[data-r=rejected], #magiResult[data-r=failed] { border-color: var(--no); color: var(--no); }
+  #magiResult small { display: block; margin-top: 4px; font: 900 12px/1.5 var(--min); letter-spacing: 0; }
+  details { margin-top: 10px; border-top: 1px dashed color-mix(in srgb, var(--c) 45%, transparent); padding-top: 6px; }
+  summary { cursor: pointer; font: 900 13px var(--min); letter-spacing: .1em; padding: 4px 0; }
+  label { display: block; margin-top: 7px; font: 900 12px var(--min); letter-spacing: .06em; }
+  label > input, label > select { margin-top: 3px; }
+  label.chk { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  label.chk input { accent-color: var(--c); }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<button class="hud" id="menuBtn" aria-expanded="false" aria-controls="menu">☰ MENU</button>
+<aside class="hud" id="menu" hidden>
+  <header id="title">
+    <h1>中央作战司令室</h1>
+    <p>CENTRAL TACTICAL COMMAND ROOM · CENTRAL DOGMA</p>
+    <div id="status"></div>
+  </header>
+
+  <section class="item">
+    <button class="head" data-pane="views" aria-expanded="false">视角设置<span>VIEW</span></button>
+    <div class="pane" id="pane-views" hidden>
+      <div id="views"></div>
+      <div class="row">
+        <button id="tour">自动巡游 [T]</button>
+        <button id="casper">CASPER 升起 [M]</button>
+        <button id="alert"></button>
+      </div>
+      <div class="row">
+        <button id="overlay">叠设定图 [O]</button>
+        <button id="hide">隐藏界面 [H]</button>
+      </div>
+      <p class="hint">拖拽旋转 · 滚轮缩放 · 右键平移<br>数字键切换机位 · 再按 H 恢复界面</p>
+    </div>
+  </section>
+
+  <section class="item">
+    <button class="head" data-pane="magi" aria-expanded="false">MAGI 系统<span>MAGI</span></button>
+    <div class="pane" id="pane-magi" hidden>
+      <textarea id="magiQ" rows="3" placeholder="输入要交给 MAGI 审议的问题或提案，例如：要不要接受那份外地的工作？"></textarea>
+      <div class="row">
+        <button id="magiGo">提訴 [Ctrl+Enter]</button>
+        <button id="magiStop" hidden>中止</button>
+        <button id="magiClear" hidden>清除</button>
+        <button id="magiView">MAGI 机位</button>
+      </div>
+      <p class="hint" id="magiMode"></p>
+      <div id="magiOut" hidden>
+        <div class="motion"><b>議案</b><span id="magiMotion"></span></div>
+        <div class="unit" data-u="MELCHIOR"><b>MELCHIOR·1</b><i>科学家</i><em></em><p></p></div>
+        <div class="unit" data-u="BALTHASAR"><b>BALTHASAR·2</b><i>母亲</i><em></em><p></p></div>
+        <div class="unit" data-u="CASPER"><b>CASPER·3</b><i>女人</i><em></em><p></p></div>
+        <div id="magiResult"></div>
+      </div>
+      <details id="magiCfg">
+        <summary>接口设置</summary>
+        <label>API KEY<input id="cfgKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…（只保存在这台电脑的浏览器里）"></label>
+        <label>型号<input id="cfgModel" type="text" spellcheck="false" placeholder="claude-opus-5-5"></label>
+        <label>审议深度
+          <select id="cfgEffort">
+            <option value="low">low（最快）</option>
+            <option value="medium">medium（默认）</option>
+            <option value="high">high（更慢、更细）</option>
+          </select>
+        </label>
+        <label>接口地址<input id="cfgBase" type="text" spellcheck="false" placeholder="留空 = Anthropic 官方地址"></label>
+        <label class="chk"><input id="cfgSim" type="checkbox">模拟模式（不调接口，只演示画面）</label>
+        <label class="chk"><input id="cfgView" type="checkbox">提訴时自动切到 MAGI 机位</label>
+        <p class="hint" id="cfgNote"></p>
+      </details>
+    </div>
+  </section>
+</aside>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
